@@ -1,5 +1,5 @@
 import { test, expect } from "../../../fixtures/api.fixture.js";
-import type { APIResponse } from "@playwright/test";
+import type { APIRequestContext, APIResponse } from "@playwright/test";
 import type { LoginRequest } from "../../../types/auth.types.js";
 import { createValidRegistrationData } from "../../../test-data/auth/registration.data.js";
 import { invalidLoginData } from "../../../test-data/auth/login.data.js";
@@ -60,7 +60,7 @@ async function assertAuthenticationFailed(response: APIResponse): Promise<Proble
 }
 
 async function rawLogin(
-  request: Parameters<typeof test>[0] extends never ? never : any,
+  request: APIRequestContext,
   body: string,
 ): Promise<APIResponse> {
   return request.post(`${environment.apiBaseUrl}${LOGIN_ENDPOINT}`, {
