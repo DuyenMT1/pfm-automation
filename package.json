@@ -1,0 +1,31 @@
+{
+  "name": "pfm-automation",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Playwright Automation Framework for PFM Project",
+  "scripts": {
+    "test": "npx playwright test",
+    "test:ui": "npx playwright test --ui",
+    "test:headed": "npx playwright test --headed",
+    "test:debug": "npx playwright test --debug",
+    "test:report": "npx playwright show-report",
+    "test:api": "npx playwright test tests/api",
+    "test:ui-tests": "npx playwright test tests/ui"
+  },
+  "keywords": [
+    "playwright",
+    "typescript",
+    "automation",
+    "pfm"
+  ],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10"
+  }
+}
