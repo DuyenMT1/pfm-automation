@@ -11,17 +11,24 @@ export class LoginPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.heading = page.getByRole("heading", { name: "Đăng nhập" });
-    this.emailInput = page.getByRole("textbox", { name: "Email" });
-    this.passwordInput = page.getByLabel("Password");
-    this.submitButton = page.getByRole("button", { name: "Đăng nhập" });
-    this.forgotPasswordLink = page.getByRole("link", { name: "Quên Password?" });
-    this.registrationLink = page.getByRole("link", { name: "Tạo tài khoản" });
+    this.heading = page.getByRole("heading", { name: "Đăng nhập", exact: true });
+    this.emailInput = page.getByLabel("Email", { exact: true });
+    this.passwordInput = page.getByLabel("Password", { exact: true });
+    this.submitButton = page.getByRole("button", { name: "Đăng nhập", exact: true });
+    this.forgotPasswordLink = page.getByRole("link", { name: "Quên Password?", exact: true });
+    this.registrationLink = page.getByRole("link", { name: "Tạo tài khoản", exact: true });
   }
 
   async open(): Promise<void> {
     await this.page.goto("/dang-nhap");
     await expect(this.heading).toBeVisible();
+  }
+
+  async togglePasswordVisibility(): Promise<void> {
+    const field = this.page.locator("ion-item").filter({ has: this.passwordInput });
+    const toggle = field.locator("ion-button");
+    await expect(toggle).toHaveCount(1);
+    await toggle.click();
   }
 
   async login(email: string, password: string): Promise<void> {
