@@ -11,15 +11,17 @@ type ProblemDetails = {
   fieldErrors?: unknown[];
 };
 
-const resetToken = process.env.AUTH_RESET_TOKEN;
+const successToken = process.env.AUTH_RESET_TOKEN_SUCCESS;
+const mismatchToken = process.env.AUTH_RESET_TOKEN_MISMATCH;
+const expiredToken = process.env.AUTH_RESET_EXPIRED_TOKEN;
 
 test.describe("Reset Password API", () => {
   // RESET-API-001
   test("RESET-API-001 - Reset password with a valid token", async ({ authApi }) => {
-    test.skip(!resetToken, "Set AUTH_RESET_TOKEN from a valid test mailbox/fixture.");
+    test.skip(!successToken, "Set AUTH_RESET_TOKEN_SUCCESS from a dedicated valid test fixture.");
 
     const response = await authApi.resetPassword(
-      createResetPasswordRequest(resetToken as string),
+      createResetPasswordRequest(successToken as string),
     );
     expect(response.status()).toBe(200);
 
@@ -83,7 +85,6 @@ test.describe("Reset Password API", () => {
 
   // RESET-API-006
   test("RESET-API-006 - Expired reset token is rejected", async ({ authApi }) => {
-    const expiredToken = process.env.AUTH_RESET_EXPIRED_TOKEN;
     test.skip(!expiredToken, "Set AUTH_RESET_EXPIRED_TOKEN from an expired test fixture.");
 
     const response = await authApi.resetPassword(
@@ -98,11 +99,10 @@ test.describe("Reset Password API", () => {
 
   // RESET-API-007
   test("RESET-API-007 - Passwords do not match", async ({ authApi }) => {
-    const token = process.env.AUTH_RESET_TOKEN;
-    test.skip(!token, "Set AUTH_RESET_TOKEN from a valid test mailbox/fixture.");
+    test.skip(!mismatchToken, "Set AUTH_RESET_TOKEN_MISMATCH from a dedicated valid test fixture.");
 
     const response = await authApi.resetPassword(
-      createResetPasswordRequest(token as string, {
+      createResetPasswordRequest(mismatchToken as string, {
         confirmPassword: "DifferentPassword1!",
       }),
     );
