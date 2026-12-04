@@ -21,7 +21,7 @@ test.describe("User & Authentication - Login", () => {
   });
 
   test("SIT-AUTH-LOGIN-002 - Submit with empty Email", async ({ loginPage, page }) => {
-    await loginPage.passwordInput.fill("AnyPassword1!");
+    await loginPage.passwordInput.fill(loginTestData.nonEmptyPassword);
     await loginPage.submitButton.click();
 
     await expect(page.getByText("Vui lòng nhập Email", { exact: true })).toBeVisible();
@@ -29,7 +29,7 @@ test.describe("User & Authentication - Login", () => {
   });
 
   test("SIT-AUTH-LOGIN-003 - Submit with empty Password", async ({ loginPage, page }) => {
-    await loginPage.emailInput.fill("qa@example.com");
+    await loginPage.emailInput.fill(loginTestData.validFormatEmail);
     await loginPage.submitButton.click();
 
     await expect(page.getByText("Vui lòng nhập Password", { exact: true })).toBeVisible();
