@@ -1,4 +1,5 @@
 import { test, expect } from "../../../fixtures/api.fixture.js";
+import { environment } from "../../../config/env.js";
 import { createValidRegistrationData } from "../../../test-data/auth/registration.data.js";
 import {
   createUnknownEmail,
@@ -59,7 +60,7 @@ test.describe("Forgot Password API", () => {
   // FORGOT-API-005
   test("FORGOT-API-005 - Malformed JSON is rejected", async ({ request }) => {
     const response = await request.post(
-      `${process.env.API_BASE_URL ?? "http://localhost:3000"}/api/v1/auth/password-reset-requests`,
+      `${environment.apiBaseUrl}/api/v1/auth/password-reset-requests`,
       {
         data: '{"email":',
         headers: { "Content-Type": "application/json", Accept: "application/json" },
