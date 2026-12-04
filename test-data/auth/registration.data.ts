@@ -24,10 +24,10 @@ export function createValidRegistrationData(
 }
 
 // Password hợp lệ có đúng 64 ký tự
-const password64 = `Aa1!${"a".repeat(40)}`;
+const password64 = `Aa1!${"a".repeat(60)}`;
 
 //Emal hợp lệ 254 ký tự
-const email254 = `{"a".repeat(64)}@${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(61)}`;
+const email254 = `${"a".repeat(64)}@${"b".repeat(63)}.${"c".repeat(63)}.${"d".repeat(61)}`;
 
 const validData = () => createValidRegistrationData();
 
