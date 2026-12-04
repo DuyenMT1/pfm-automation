@@ -1,6 +1,7 @@
 import { test, expect } from "../../../fixtures/api.fixture.js";
 import type { APIRequestContext, APIResponse } from "@playwright/test";
 import type { LoginRequest } from "../../../types/auth.types.js";
+import type { AuthApiClient } from "../../../api-clients/auth-api.client.js";
 import { createValidRegistrationData } from "../../../test-data/auth/registration.data.js";
 import { invalidLoginData } from "../../../test-data/auth/login.data.js";
 import { environment } from "../../../config/env.js";
@@ -22,7 +23,7 @@ type TestCredentials = {
 };
 
 async function createRegisteredUser(
-  authApi: { registration: (data: unknown) => Promise<APIResponse> },
+  authApi: Pick<AuthApiClient, "registration">,
 ): Promise<TestCredentials> {
   const registrationData = createValidRegistrationData();
   const response = await authApi.registration(registrationData);
