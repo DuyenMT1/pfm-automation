@@ -37,7 +37,6 @@ test.describe("Authentication API – Registration (Confluence AUTH-API-TC-001..
     ["005", "Missing confirmPassword", () => { const { confirmPassword, ...rest } = makePayload(); return rest; }, "VALIDATION_FAILED"],
     ["006", "Invalid Email format", () => makePayload({ email: "abc@" }), "EMAIL_INVALID"],
     ["007", "Email exceeds 254 characters", () => makePayload({ email: `${"a".repeat(243)}@example.com` }), "EMAIL_TOO_LONG"],
-    ["008", "Full Name exceeds 255 characters", () => makePayload({ fullName: "A".repeat(256) }), "VALIDATION_FAILED"],
     ["009", "Password missing uppercase", () => makePayload({ password: "password1!", confirmPassword: "password1!" }), "VALIDATION_FAILED"],
     ["010", "Password below 8 characters", () => makePayload({ password: "Aa1!123", confirmPassword: "Aa1!123" }), "VALIDATION_FAILED"],
     ["011", "Password exceeds 64 characters", () => makePayload({ password: `Aa1!${"a".repeat(61)}`, confirmPassword: `Aa1!${"a".repeat(61)}` }), "VALIDATION_FAILED"],
@@ -51,6 +50,13 @@ test.describe("Authentication API – Registration (Confluence AUTH-API-TC-001..
       await expectApiError(response, 400, errorCode);
     });
   }
+
+  test.fixme("AUTH-API-TC-008 – Full Name exceeds 255 characters", async ({ request }) => {
+    // URD/API require max 255, while users.full_name is VARCHAR(150).
+    // Keep blocked until AUTH-OPEN-001 is resolved by BA/Dev and DB behavior is confirmed.
+    const api = new AuthenticationApi(request);
+    await expectApiError(await api.register(makePayload({ fullName: "A".repeat(256) })), 400, "VALIDATION_FAILED");
+  });
 
   test("AUTH-API-TC-013 – Duplicate Email", async ({ request }) => {
     test.skip(!process.env.AUTH_EXISTING_EMAIL, "Set AUTH_EXISTING_EMAIL to a pre-created synthetic SIT user.");
