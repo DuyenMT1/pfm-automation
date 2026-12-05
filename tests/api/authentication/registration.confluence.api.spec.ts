@@ -1,0 +1,88 @@
+import { randomUUID } from "node:crypto";
+import { test, expect } from "@playwright/test";
+import { AuthenticationApi } from "../../../api-clients/authentication/authentication.api.js";
+
+const PASSWORD = "Password1!";
+const makePayload = (overrides: Partial<{ fullName: string; email: string; password: string; confirmPassword: string }> = {}) => ({
+  fullName: "PFM Automation User",
+  email: `qa.${randomUUID()}@example.com`,
+  password: PASSWORD,
+  confirmPassword: PASSWORD,
+  ...overrides,
+});
+
+async function expectApiError(response: { status(): number; json(): Promise<any> }, status: number, code?: string) {
+  expect(response.status()).toBe(status);
+  if (code) expect((await response.json()).errorCode).toBe(code);
+}
+
+test.describe("Authentication API – Registration (Confluence AUTH-API-TC-001..016)", () => {
+  test.skip(process.env.RUN_AUTH_API !== "true", "Set RUN_AUTH_API=true after the API environment is ready.");
+  test("AUTH-API-TC-001 – Registration success", async ({ request }) => {
+    const api = new AuthenticationApi(request);
+    const payload = makePayload();
+    const response = await api.register(payload);
+    expect(response.status()).toBe(201);
+    const body = await response.json();
+    expect(body.userId).toBeTruthy();
+    expect(body.message).toBe("Registration successful.");
+    expect(JSON.stringify(body)).not.toContain(payload.password);
+    expect(JSON.stringify(body).toLowerCase()).not.toContain("password_hash");
+  });
+
+  const invalidCases = [
+    ["002", "Missing fullName", () => { const { fullName, ...rest } = makePayload(); return rest; }, "VALIDATION_FAILED"],
+    ["003", "Missing email", () => { const { email, ...rest } = makePayload(); return rest; }, "EMAIL_REQUIRED"],
+    ["004", "Missing password", () => { const { password, ...rest } = makePayload(); return rest; }, "VALIDATION_FAILED"],
+    ["005", "Missing confirmPassword", () => { const { confirmPassword, ...rest } = makePayload(); return rest; }, "VALIDATION_FAILED"],
+    ["006", "Invalid Email format", () => makePayload({ email: "abc@" }), "EMAIL_INVALID"],
+    ["007", "Email exceeds 254 characters", () => makePayload({ email: `${"a".repeat(243)}@example.com` }), "EMAIL_TOO_LONG"],
+    ["009", "Password missing uppercase", () => makePayload({ password: "password1!", confirmPassword: "password1!" }), "VALIDATION_FAILED"],
+    ["010", "Password below 8 characters", () => makePayload({ password: "Aa1!123", confirmPassword: "Aa1!123" }), "VALIDATION_FAILED"],
+    ["011", "Password exceeds 64 characters", () => makePayload({ password: `Aa1!${"a".repeat(61)}`, confirmPassword: `Aa1!${"a".repeat(61)}` }), "VALIDATION_FAILED"],
+    ["012", "Password confirmation mismatch", () => makePayload({ confirmPassword: "DifferentPassword1!" }), "PASSWORD_CONFIRMATION_MISMATCH"],
+  ] as const;
+
+  for (const [id, scenario, payloadFactory, errorCode] of invalidCases) {
+    test(`AUTH-API-TC-${id} – ${scenario}`, async ({ request }) => {
+      const api = new AuthenticationApi(request);
+      const response = await api.register(payloadFactory() as Parameters<AuthenticationApi["register"]>[0]);
+      await expectApiError(response, 400, errorCode);
+    });
+  }
+
+  test.fixme("AUTH-API-TC-008 – Full Name exceeds 255 characters", async ({ request }) => {
+    // URD/API require max 255, while users.full_name is VARCHAR(150).
+    // Keep blocked until AUTH-OPEN-001 is resolved by BA/Dev and DB behavior is confirmed.
+    const api = new AuthenticationApi(request);
+    await expectApiError(await api.register(makePayload({ fullName: "A".repeat(256) })), 400, "VALIDATION_FAILED");
+  });
+
+  test("AUTH-API-TC-013 – Duplicate Email", async ({ request }) => {
+    test.skip(!process.env.AUTH_EXISTING_EMAIL, "Set AUTH_EXISTING_EMAIL to a pre-created synthetic SIT user.");
+    const api = new AuthenticationApi(request);
+    await expectApiError(await api.register(makePayload({ email: process.env.AUTH_EXISTING_EMAIL! })), 409, "EMAIL_ALREADY_REGISTERED");
+  });
+
+  test("AUTH-API-TC-014 – Email is trimmed on registration", async ({ request }) => {
+    const api = new AuthenticationApi(request);
+    const email = `trim.${randomUUID()}@example.com`;
+    expect((await api.register(makePayload({ email: ` ${email} ` }))).status()).toBe(201);
+  });
+
+  test("AUTH-API-TC-015 – Case-insensitive duplicate Email", async ({ request }) => {
+    const api = new AuthenticationApi(request);
+    const payload = makePayload();
+    expect((await api.register(payload)).status()).toBe(201);
+    await expectApiError(await api.register({ ...payload, email: payload.email.toUpperCase() }), 409, "EMAIL_ALREADY_REGISTERED");
+  });
+
+  test("AUTH-API-TC-016 – Malformed JSON body", async ({ request }) => {
+    const api = new AuthenticationApi(request);
+    const response = await request.post(`${api.baseUrl}/auth/registrations`, {
+      data: '{"fullName":"PFM","email":',
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+    });
+    await expectApiError(response, 400, "REQUEST_BODY_INVALID");
+  });
+});
