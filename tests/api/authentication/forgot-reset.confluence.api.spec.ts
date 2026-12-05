@@ -36,8 +36,8 @@ test.describe("Authentication API – Forgot and Reset Password (Confluence AUTH
     const api = new AuthenticationApi(request);
     const missing = await request.post(`${api.baseUrl}/auth/password-reset-requests`, { data: {} });
     const invalid = await api.requestPasswordReset("abc@");
-    await expectError(missing, 400);
-    await expectError(invalid, 400);
+    await expectError(missing, 400, "VALIDATION_FAILED");
+    await expectError(invalid, 400, "VALIDATION_FAILED");
   });
 
   test("AUTH-API-TC-033 – Forgot Password Email normalization", async ({ request }) => {
