@@ -8,9 +8,9 @@ const password = process.env.AUTH_EXISTING_PASSWORD;
 const loginConfirmed = process.env.AUTH_LOGIN_ENDPOINT_CONFIRMED === "true";
 const logoutConfirmed = process.env.AUTH_LOGOUT_ENDPOINT_CONFIRMED === "true";
 const protectedPath = process.env.AUTH_PROTECTED_ENDPOINT;
-const resetToken = process.env.AUTH_RESET_TOKEN;
+const resetToken = process.env.AUTH_RESET_E2E_TOKEN;
 const expiredResetUrl = process.env.AUTH_EXPIRED_RESET_URL;
-const resetUrl = process.env.AUTH_RESET_URL;
+const resetUrl = process.env.AUTH_RESET_E2E_URL;
 const PASSWORD = "Password1!";
 const NEW_PASSWORD = "NewPassword1!";
 
@@ -68,7 +68,7 @@ test.describe("Authentication E2E – Confluence E2E Testcase Suite", () => {
     test.skip(!loginConfirmed || !logoutConfirmed, "Login/Logout endpoints require confirmation.");
     const api = new AuthenticationApi(request);
     const auth = new AuthenticationPage(page);
-    const login = await api.login({ email: email!, password: password! });
+    const login = await api.login({ email: process.env.AUTH_RESET_E2E_EMAIL!, password: process.env.AUTH_RESET_E2E_PASSWORD! });
     expect(login.status()).toBe(200);
     const token = (await login.json()).accessToken as string;
     await auth.login(email!, password!);
@@ -80,10 +80,10 @@ test.describe("Authentication E2E – Confluence E2E Testcase Suite", () => {
   });
 
   test("AUTH-E2E-TC-005 – Forgot, Reset, then Login with new Password", async ({ page }) => {
-    test.skip(!email || !resetUrl, "Requires synthetic user and approved mailbox integration (AUTH_RESET_URL).");
+    test.skip(!process.env.AUTH_RESET_E2E_EMAIL || !resetUrl, "Requires AUTH_RESET_E2E_EMAIL and approved mailbox integration.");
     const auth = new AuthenticationPage(page);
     await auth.openForgotPassword();
-    await auth.submitForgotPassword(email!);
+    await auth.submitForgotPassword(process.env.AUTH_RESET_E2E_EMAIL!);
     await auth.expectToast("Nếu Email đã đăng ký, hướng dẫn đặt lại mật khẩu sẽ được gửi đến Email của bạn.");
     await auth.openResetPassword(resetUrl);
     await auth.fillResetPassword(NEW_PASSWORD, NEW_PASSWORD);
@@ -136,7 +136,7 @@ test.describe("Authentication E2E – Confluence E2E Testcase Suite", () => {
   });
 
   test("AUTH-E2E-TC-010 – Reset Password invalidates all active sessions", async ({ request }) => {
-    test.skip(!email || !password || !resetToken || !protectedPath, "Requires synthetic user, reset token and protected endpoint.");
+    test.skip(!process.env.AUTH_RESET_E2E_EMAIL || !process.env.AUTH_RESET_E2E_PASSWORD || !resetToken || !protectedPath, "Requires dedicated reset E2E credentials, token and protected endpoint.");
     test.skip(!loginConfirmed, "Login endpoint is marked proposed in API Contract v16.");
     const api = new AuthenticationApi(request);
     const first = await api.login({ email: email!, password: password! });
