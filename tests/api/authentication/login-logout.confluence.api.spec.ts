@@ -54,7 +54,11 @@ test.describe("Authentication API – Login and Logout (Confluence AUTH-API-TC-0
     test.skip(!email, "Set AUTH_EXISTING_EMAIL for a synthetic SIT account.");
     test.skip(!loginConfirmed, "Login endpoint requires confirmation.");
     const api = new AuthenticationApi(request);
-    await expectError(await api.login({ email: email!, password: "WrongPassword1!" }), 401, "AUTHENTICATION_FAILED");
+    const unknown = await api.login({ email: `unknown.${randomUUID()}@example.com`, password: "Password1!" });
+    const wrongPassword = await api.login({ email: email!, password: "WrongPassword1!" });
+    await expectError(unknown, 401, "AUTHENTICATION_FAILED");
+    await expectError(wrongPassword, 401, "AUTHENTICATION_FAILED");
+    expect((await unknown.json()).detail).toBe((await wrongPassword.json()).detail);
   });
 
   test("AUTH-API-TC-022 – Login Email normalization", async ({ request }) => {
