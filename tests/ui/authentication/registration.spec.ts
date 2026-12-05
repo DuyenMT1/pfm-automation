@@ -52,8 +52,8 @@ test.describe("User & Authentication - Registration UI", () => {
     await expect(registrationPage.confirmPasswordInput).toHaveAttribute("type", "password");
   });
 
-  // SIT-AUTH-REG-001
-  test("SIT-AUTH-REG-001 - Existing user can navigate back to Login", async ({ registrationPage, loginPage, page }) => {
+  // UI-AUTH-REG-007
+  test("UI-AUTH-REG-007 - Existing user can navigate back to Login", async ({ registrationPage, loginPage, page }) => {
     await registrationPage.loginLink.click();
     await expect(page).toHaveURL(/\/dang-nhap$/);
     await expect(loginPage.heading).toBeVisible();
