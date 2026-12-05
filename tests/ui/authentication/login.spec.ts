@@ -36,14 +36,14 @@ test.describe("User & Authentication - Login UI", () => {
     await expect(loginPage.passwordInput).toHaveAttribute("type", "password");
   });
 
-  // SIT-AUTH-LOGIN-010
-  test("SIT-AUTH-LOGIN-010 - Navigate to Forgot Password", async ({ loginPage, page }) => {
+  // UI-AUTH-LOGIN-005
+  test("UI-AUTH-LOGIN-005 - Navigate to Forgot Password", async ({ loginPage, page }) => {
     await loginPage.forgotPasswordLink.click();
     await expect(page).toHaveURL(/\/quen-mat-khau$/);
   });
 
-  // SIT-AUTH-LOGIN-011
-  test("SIT-AUTH-LOGIN-011 - Navigate to Registration", async ({ loginPage, page, registrationPage }) => {
+  // UI-AUTH-LOGIN-006
+  test("UI-AUTH-LOGIN-006 - Navigate to Registration", async ({ loginPage, page, registrationPage }) => {
     await loginPage.registrationLink.click();
     await expect(page).toHaveURL(/\/dang-ky$/);
     await expect(registrationPage.heading).toBeVisible();
