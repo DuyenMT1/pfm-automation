@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import { AuthenticationApi } from "../../../api-clients/authentication/authentication.api.js";
 
 const PASSWORD = "Password1!";
-const makePayload = (overrides: Record<string, unknown> = {}) => ({
+const makePayload = (overrides: Partial<{ fullName: string; email: string; password: string; confirmPassword: string }> = {}) => ({
   fullName: "PFM Automation User",
   email: `qa.${randomUUID()}@example.com`,
   password: PASSWORD,
@@ -61,7 +61,7 @@ test.describe("Authentication API – Registration (Confluence AUTH-API-TC-001..
   test("AUTH-API-TC-013 – Duplicate Email", async ({ request }) => {
     test.skip(!process.env.AUTH_EXISTING_EMAIL, "Set AUTH_EXISTING_EMAIL to a pre-created synthetic SIT user.");
     const api = new AuthenticationApi(request);
-    await expectApiError(await api.register(makePayload({ email: process.env.AUTH_EXISTING_EMAIL })), 409, "EMAIL_ALREADY_REGISTERED");
+    await expectApiError(await api.register(makePayload({ email: process.env.AUTH_EXISTING_EMAIL! })), 409, "EMAIL_ALREADY_REGISTERED");
   });
 
   test("AUTH-API-TC-014 – Email is trimmed on registration", async ({ request }) => {
