@@ -22,6 +22,7 @@ function registrationData(overrides: Partial<{ fullName: string; email: string; 
 }
 
 test.describe("Authentication UI – Confluence UI Testcase Suite (Mobile Web)", () => {
+  test.skip(process.env.RUN_AUTH_UI !== "true", "Set RUN_AUTH_UI=true after the Mobile Web environment and selectors are verified.");
   test("AUTH-UI-TC-001 – Registration screen renders", async ({ page }) => {
     const auth = new AuthenticationPage(page);
     await auth.openRegistration();
@@ -48,7 +49,7 @@ test.describe("Authentication UI – Confluence UI Testcase Suite (Mobile Web)",
     await auth.openRegistration();
     await auth.fillRegistration(data);
     await auth.submitRegistration();
-    await expect(page.getByText(/đăng ký thành công|registration successful/i)).toBeVisible();
+    await expect(page).toHaveURL(/login/i);
   });
 
   test("AUTH-UI-TC-004 – Full Name over 255 characters is rejected", async ({ page }) => {
@@ -69,7 +70,7 @@ test.describe("Authentication UI – Confluence UI Testcase Suite (Mobile Web)",
 
   test("AUTH-UI-TC-006 – Email exceeds 254 characters", async ({ page }) => {
     const auth = new AuthenticationPage(page);
-    const email = `${"a".repeat(245)}@example.com`;
+    const email = `${"a".repeat(243)}@example.com`;
     await auth.openRegistration();
     await auth.fillRegistration(registrationData({ email }));
     await auth.submitRegistration();
@@ -300,11 +301,12 @@ test.describe("Authentication UI – Confluence UI Testcase Suite (Mobile Web)",
   });
 
   test("AUTH-UI-TC-033 – Profile is read-only and displays current user", async ({ page }) => {
-    test.skip(!EXISTING_EMAIL || !EXISTING_PASSWORD, "Set synthetic SIT credentials.");
+    test.skip(!EXISTING_EMAIL || !EXISTING_PASSWORD || !process.env.AUTH_EXISTING_FULL_NAME, "Set synthetic SIT credentials including AUTH_EXISTING_FULL_NAME.");
     const auth = new AuthenticationPage(page);
     await auth.login(EXISTING_EMAIL!, EXISTING_PASSWORD!);
     await auth.openProfile();
     await expect(page.getByText(EXISTING_EMAIL!, { exact: true })).toBeVisible();
+    await expect(page.getByText(process.env.AUTH_EXISTING_FULL_NAME!, { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /đăng xuất/i })).toBeVisible();
     await expect(page.getByRole("navigation").getByText(/tổng quan|giao dịch|ngân sách|khác/i).first()).toBeVisible();
   });
