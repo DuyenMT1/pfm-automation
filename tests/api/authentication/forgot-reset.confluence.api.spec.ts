@@ -3,7 +3,10 @@ import { test, expect } from "@playwright/test";
 import { AuthenticationApi } from "../../../api-clients/authentication/authentication.api.js";
 
 const existingEmail = process.env.AUTH_EXISTING_EMAIL;
-const resetToken = process.env.AUTH_RESET_TOKEN;
+const resetTokenSuccess = process.env.AUTH_RESET_TOKEN_SUCCESS;
+const resetTokenPolicy = process.env.AUTH_RESET_TOKEN_POLICY;
+const resetTokenMismatch = process.env.AUTH_RESET_TOKEN_MISMATCH;
+const resetTokenReuse = process.env.AUTH_RESET_TOKEN_REUSE;
 const expiredToken = process.env.AUTH_EXPIRED_RESET_TOKEN;
 const NEW_PASSWORD = "NewPassword1!";
 
@@ -45,9 +48,9 @@ test.describe("Authentication API – Forgot and Reset Password (Confluence AUTH
   });
 
   test("AUTH-API-TC-034 – Reset Password with valid token", async ({ request }) => {
-    test.skip(!resetToken, "Set AUTH_RESET_TOKEN through an approved test mailbox/token fixture.");
+    test.skip(!resetTokenSuccess, "Set AUTH_RESET_TOKEN_SUCCESS through an approved test mailbox/token fixture.");
     const api = new AuthenticationApi(request);
-    const response = await api.resetPassword({ token: resetToken!, newPassword: NEW_PASSWORD, confirmPassword: NEW_PASSWORD });
+    const response = await api.resetPassword({ token: resetTokenSuccess!, newPassword: NEW_PASSWORD, confirmPassword: NEW_PASSWORD });
     expect(response.status()).toBe(200);
     expect((await response.json()).message).toBe("Mật khẩu đã được đặt lại thành công");
   });
@@ -70,22 +73,22 @@ test.describe("Authentication API – Forgot and Reset Password (Confluence AUTH
   });
 
   test("AUTH-API-TC-038 – Reset Password with weak Password", async ({ request }) => {
-    test.skip(!resetToken, "A valid reset token is required to reach password policy validation.");
+    test.skip(!resetTokenPolicy, "Set a dedicated AUTH_RESET_TOKEN_POLICY to reach password policy validation.");
     const api = new AuthenticationApi(request);
-    await expectError(await api.resetPassword({ token: resetToken!, newPassword: "weak", confirmPassword: "weak" }), 400, "VALIDATION_FAILED");
+    await expectError(await api.resetPassword({ token: resetTokenPolicy!, newPassword: "weak", confirmPassword: "weak" }), 400, "VALIDATION_FAILED");
   });
 
   test("AUTH-API-TC-039 – Reset Password confirmation mismatch", async ({ request }) => {
-    test.skip(!resetToken, "A valid reset token is required to reach confirmation validation.");
+    test.skip(!resetTokenMismatch, "Set a dedicated AUTH_RESET_TOKEN_MISMATCH to reach confirmation validation.");
     const api = new AuthenticationApi(request);
-    await expectError(await api.resetPassword({ token: resetToken!, newPassword: NEW_PASSWORD, confirmPassword: "DifferentPassword1!" }), 400, "PASSWORD_CONFIRMATION_MISMATCH");
+    await expectError(await api.resetPassword({ token: resetTokenMismatch!, newPassword: NEW_PASSWORD, confirmPassword: "DifferentPassword1!" }), 400, "PASSWORD_CONFIRMATION_MISMATCH");
   });
 
   test("AUTH-API-TC-040 – Reset token cannot be reused", async ({ request }) => {
-    test.skip(!resetToken, "Use a disposable SIT user and a fresh reset token from the approved mailbox integration.");
+    test.skip(!resetTokenReuse, "Set a dedicated AUTH_RESET_TOKEN_REUSE from a disposable SIT user.");
     const api = new AuthenticationApi(request);
-    const first = await api.resetPassword({ token: resetToken!, newPassword: NEW_PASSWORD, confirmPassword: NEW_PASSWORD });
+    const first = await api.resetPassword({ token: resetTokenReuse!, newPassword: NEW_PASSWORD, confirmPassword: NEW_PASSWORD });
     expect(first.status()).toBe(200);
-    await expectError(await api.resetPassword({ token: resetToken!, newPassword: "AnotherPassword1!", confirmPassword: "AnotherPassword1!" }), 400, "PASSWORD_RESET_LINK_INVALID");
+    await expectError(await api.resetPassword({ token: resetTokenReuse!, newPassword: "AnotherPassword1!", confirmPassword: "AnotherPassword1!" }), 400, "PASSWORD_RESET_LINK_INVALID");
   });
 });
