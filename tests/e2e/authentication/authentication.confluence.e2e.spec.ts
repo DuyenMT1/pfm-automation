@@ -113,13 +113,13 @@ test.describe("Authentication E2E – Confluence E2E Testcase Suite", () => {
   });
 
   test("AUTH-E2E-TC-008 – Account lock after five failed Login attempts", async ({ page }) => {
-    test.skip(!process.env.AUTH_LOCKED_EMAIL || !process.env.AUTH_LOCKED_PASSWORD, "Set a dedicated resettable locked-account SIT user.");
+    test.skip(!process.env.AUTH_LOCKOUT_EMAIL || !process.env.AUTH_LOCKOUT_PASSWORD, "Set a dedicated resettable lockout SIT user.");
     const auth = new AuthenticationPage(page);
-    const lockedEmail = process.env.AUTH_LOCKED_EMAIL!;
+    const lockedEmail = process.env.AUTH_LOCKOUT_EMAIL!;
     for (let attempt = 0; attempt < 5; attempt++) {
       await auth.login(lockedEmail, "WrongPassword1!");
     }
-    await auth.login(lockedEmail, process.env.AUTH_LOCKED_PASSWORD!);
+    await auth.login(lockedEmail, process.env.AUTH_LOCKOUT_PASSWORD!);
     await auth.expectToast("Tài khoản đã bị tạm khóa. Vui lòng thử lại sau 15 phút.");
   });
 
