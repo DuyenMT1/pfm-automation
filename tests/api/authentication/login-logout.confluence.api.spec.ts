@@ -14,6 +14,7 @@ async function expectError(response: { status(): number; json(): Promise<any> },
 }
 
 test.describe("Authentication API – Login and Logout (Confluence AUTH-API-TC-017..029)", () => {
+  test.skip(process.env.RUN_AUTH_API !== "true", "Set RUN_AUTH_API=true after the API environment is ready.");
   test("AUTH-API-TC-017 – Login with valid credentials", async ({ request }) => {
     test.skip(!email || !password, "Set AUTH_EXISTING_EMAIL and AUTH_EXISTING_PASSWORD for a synthetic SIT account.");
     test.skip(!loginConfirmed, "Login endpoint is marked proposed in API Contract v16; set AUTH_LOGIN_ENDPOINT_CONFIRMED=true only after confirmation.");
