@@ -6,7 +6,10 @@ const EXISTING_EMAIL = process.env.AUTH_EXISTING_EMAIL;
 const EXISTING_PASSWORD = process.env.AUTH_EXISTING_PASSWORD;
 const LOCKED_EMAIL = process.env.AUTH_LOCKED_EMAIL;
 const LOCKED_PASSWORD = process.env.AUTH_LOCKED_PASSWORD;
-const RESET_URL = process.env.AUTH_RESET_URL;
+const RESET_URL_OPEN = process.env.AUTH_RESET_URL_OPEN;
+const RESET_URL_POLICY = process.env.AUTH_RESET_URL_POLICY;
+const RESET_URL_MISMATCH = process.env.AUTH_RESET_URL_MISMATCH;
+const RESET_URL_SUCCESS = process.env.AUTH_RESET_URL_SUCCESS;
 const EXPIRED_RESET_URL = process.env.AUTH_EXPIRED_RESET_URL;
 const FORGOT_MESSAGE = "Nếu Email đã đăng ký, hướng dẫn đặt lại mật khẩu sẽ được gửi đến Email của bạn.";
 const LOCK_MESSAGE = "Tài khoản đã bị tạm khóa. Vui lòng thử lại sau 15 phút.";
@@ -257,27 +260,27 @@ test.describe("Authentication UI – Confluence UI Testcase Suite (Mobile Web)",
   });
 
   test("AUTH-UI-TC-028 – Reset Password screen opens from valid link", async ({ page }) => {
-    test.skip(!RESET_URL, "Set AUTH_RESET_URL using the approved test mailbox integration.");
+    test.skip(!RESET_URL_OPEN, "Set AUTH_RESET_URL_OPEN using the approved test mailbox integration.");
     const auth = new AuthenticationPage(page);
-    await auth.openResetPassword(RESET_URL);
+    await auth.openResetPassword(RESET_URL_OPEN);
     await expect(page.getByLabel(/password mới|mật khẩu mới/i)).toBeVisible();
     await expect(page.getByLabel(/confirm password|xác nhận.*(password|mật khẩu)/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /đặt lại mật khẩu/i })).toBeVisible();
   });
 
   test("AUTH-UI-TC-029 – Reset Password policy validation", async ({ page }) => {
-    test.skip(!RESET_URL, "Set AUTH_RESET_URL using the approved test mailbox integration.");
+    test.skip(!RESET_URL_POLICY, "Set AUTH_RESET_URL_POLICY using the approved test mailbox integration.");
     const auth = new AuthenticationPage(page);
-    await auth.openResetPassword(RESET_URL);
+    await auth.openResetPassword(RESET_URL_POLICY);
     await auth.fillResetPassword("weak", "weak");
     await auth.submitResetPassword();
     await expect(page.getByText("Password chưa đáp ứng yêu cầu")).toBeVisible();
   });
 
   test("AUTH-UI-TC-030 – Reset Password confirmation mismatch", async ({ page }) => {
-    test.skip(!RESET_URL, "Set AUTH_RESET_URL using the approved test mailbox integration.");
+    test.skip(!RESET_URL_MISMATCH, "Set AUTH_RESET_URL_MISMATCH using the approved test mailbox integration.");
     const auth = new AuthenticationPage(page);
-    await auth.openResetPassword(RESET_URL);
+    await auth.openResetPassword(RESET_URL_MISMATCH);
     await auth.fillResetPassword("NewPassword1!", "DifferentPassword1!");
     await auth.submitResetPassword();
     await expect(page.getByText("Mật khẩu xác nhận không khớp")).toBeVisible();
@@ -291,9 +294,9 @@ test.describe("Authentication UI – Confluence UI Testcase Suite (Mobile Web)",
   });
 
   test("AUTH-UI-TC-032 – Reset Password success", async ({ page }) => {
-    test.skip(!RESET_URL, "Set AUTH_RESET_URL using the approved test mailbox integration.");
+    test.skip(!RESET_URL_SUCCESS, "Set AUTH_RESET_URL_SUCCESS using the approved test mailbox integration.");
     const auth = new AuthenticationPage(page);
-    await auth.openResetPassword(RESET_URL);
+    await auth.openResetPassword(RESET_URL_SUCCESS);
     await auth.fillResetPassword("NewPassword1!", "NewPassword1!");
     await auth.submitResetPassword();
     await auth.expectToast("Mật khẩu đã được đặt lại thành công");
