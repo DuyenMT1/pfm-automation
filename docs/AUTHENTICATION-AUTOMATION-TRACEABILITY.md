@@ -31,3 +31,26 @@ See `.env.example`. Use synthetic SIT accounts only. Never commit `.env`, access
 - `npm run test:auth:ui`
 - `npm run test:auth:e2e`
 - `npm run test:auth`
+
+## Playwright source mapping
+
+| Test level | Testcase IDs | Source file |
+| --- | --- | --- |
+| UI | AUTH-UI-TC-001..036 | `tests/ui/authentication/authentication.confluence.ui.spec.ts` |
+| API – Registration | AUTH-API-TC-001..016 | `tests/api/authentication/registration.confluence.api.spec.ts` |
+| API – Login/Logout | AUTH-API-TC-017..029 | `tests/api/authentication/login-logout.confluence.api.spec.ts` |
+| API – Forgot/Reset | AUTH-API-TC-030..040 | `tests/api/authentication/forgot-reset.confluence.api.spec.ts` |
+| E2E | AUTH-E2E-TC-001..011 | `tests/e2e/authentication/authentication.confluence.e2e.spec.ts` |
+
+Shared UI Page Object: `pages/authentication/authentication.page.ts`.
+
+## Important execution behavior
+
+The three new suites are deliberately skipped unless their explicit switch is enabled:
+- API: `RUN_AUTH_API=true`
+- UI: `RUN_AUTH_UI=true`
+- E2E: `RUN_AUTH_E2E=true`
+
+This prevents accidental execution against an unconfigured local/production service. UI and E2E run under the Playwright `mobile-chromium` project (Pixel 7 emulation). API tests use Playwright `APIRequestContext`.
+
+Stateful tests use dedicated synthetic users and separate reset tokens/links. Populate a local `.env` from `.env.example`; never commit secrets or reset tokens.
