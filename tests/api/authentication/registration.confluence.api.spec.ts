@@ -17,6 +17,7 @@ async function expectApiError(response: { status(): number; json(): Promise<any>
 }
 
 test.describe("Authentication API – Registration (Confluence AUTH-API-TC-001..016)", () => {
+  test.skip(process.env.RUN_AUTH_API !== "true", "Set RUN_AUTH_API=true after the API environment is ready.");
   test("AUTH-API-TC-001 – Registration success", async ({ request }) => {
     const api = new AuthenticationApi(request);
     const payload = makePayload();
