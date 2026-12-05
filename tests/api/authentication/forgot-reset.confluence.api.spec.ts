@@ -13,6 +13,7 @@ async function expectError(response: { status(): number; json(): Promise<any> },
 }
 
 test.describe("Authentication API – Forgot and Reset Password (Confluence AUTH-API-TC-030..040)", () => {
+  test.skip(process.env.RUN_AUTH_API !== "true", "Set RUN_AUTH_API=true after the API environment is ready.");
   test("AUTH-API-TC-030 – Forgot Password for existing Email", async ({ request }) => {
     test.skip(!existingEmail, "Set AUTH_EXISTING_EMAIL to a synthetic SIT account.");
     const api = new AuthenticationApi(request);
