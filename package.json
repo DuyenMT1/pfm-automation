@@ -10,14 +10,13 @@
     "test:debug": "npx playwright test --debug",
     "test:report": "npx playwright show-report",
     "test:api": "npx playwright test tests/api",
-    "test:ui-tests": "npx playwright test tests/ui"
+    "test:ui-tests": "npx playwright test tests/ui",
+    "test:auth": "npx playwright test tests/api/authentication tests/ui/authentication tests/e2e/authentication",
+    "test:auth:api": "npx playwright test tests/api/authentication/registration.confluence.api.spec.ts tests/api/authentication/login-logout.confluence.api.spec.ts tests/api/authentication/forgot-reset.confluence.api.spec.ts",
+    "test:auth:ui": "npx playwright test tests/ui/authentication --project=mobile-chromium",
+    "test:auth:e2e": "npx playwright test tests/e2e/authentication --project=mobile-chromium"
   },
-  "keywords": [
-    "playwright",
-    "typescript",
-    "automation",
-    "pfm"
-  ],
+  "keywords": ["playwright", "typescript", "automation", "pfm"],
   "author": "",
   "license": "ISC",
   "devDependencies": {
