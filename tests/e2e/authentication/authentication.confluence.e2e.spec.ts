@@ -24,6 +24,7 @@ function registrationData() {
 }
 
 test.describe("Authentication E2E – Confluence E2E Testcase Suite", () => {
+  test.skip(process.env.RUN_AUTH_E2E !== "true", "Set RUN_AUTH_E2E=true after all dependent services are ready.");
   test("AUTH-E2E-TC-001 – Registration then Login happy path", async ({ page }) => {
     const auth = new AuthenticationPage(page);
     const data = registrationData();
