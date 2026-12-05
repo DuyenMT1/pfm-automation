@@ -4,8 +4,9 @@ import { AuthenticationPage } from "../../../pages/authentication/authentication
 
 const EXISTING_EMAIL = process.env.AUTH_EXISTING_EMAIL;
 const EXISTING_PASSWORD = process.env.AUTH_EXISTING_PASSWORD;
-const LOCKED_EMAIL = process.env.AUTH_LOCKED_EMAIL;
-const LOCKED_PASSWORD = process.env.AUTH_LOCKED_PASSWORD;
+const LOCKOUT_EMAIL = process.env.AUTH_LOCKOUT_EMAIL;
+const PRELOCKED_EMAIL = process.env.AUTH_PRELOCKED_EMAIL;
+const PRELOCKED_PASSWORD = process.env.AUTH_PRELOCKED_PASSWORD;
 const RESET_URL_OPEN = process.env.AUTH_RESET_URL_OPEN;
 const RESET_URL_POLICY = process.env.AUTH_RESET_URL_POLICY;
 const RESET_URL_MISMATCH = process.env.AUTH_RESET_URL_MISMATCH;
@@ -209,19 +210,19 @@ test.describe("Authentication UI – Confluence UI Testcase Suite (Mobile Web)",
   });
 
   test("AUTH-UI-TC-022 – Account locks after five consecutive failures", async ({ page }) => {
-    test.skip(!LOCKED_EMAIL, "Set AUTH_LOCKED_EMAIL to a dedicated resettable SIT account.");
+    test.skip(!LOCKOUT_EMAIL, "Set AUTH_LOCKOUT_EMAIL to a dedicated resettable SIT account.");
     const auth = new AuthenticationPage(page);
     for (let i = 0; i < 5; i++) {
-      await auth.login(LOCKED_EMAIL!, "WrongPassword1!");
+      await auth.login(LOCKOUT_EMAIL!, "WrongPassword1!");
       if (i < 4) await page.waitForTimeout(250);
     }
     await auth.expectToast(LOCK_MESSAGE);
   });
 
   test("AUTH-UI-TC-023 – Correct Password is rejected while account is locked", async ({ page }) => {
-    test.skip(!LOCKED_EMAIL || !LOCKED_PASSWORD, "Set credentials for a pre-locked synthetic SIT account.");
+    test.skip(!PRELOCKED_EMAIL || !PRELOCKED_PASSWORD, "Set credentials for a pre-locked synthetic SIT account.");
     const auth = new AuthenticationPage(page);
-    await auth.login(LOCKED_EMAIL!, LOCKED_PASSWORD!);
+    await auth.login(PRELOCKED_EMAIL!, PRELOCKED_PASSWORD!);
     await auth.expectToast(LOCK_MESSAGE);
   });
 
