@@ -7,6 +7,9 @@ const loginConfirmed = process.env.AUTH_LOGIN_ENDPOINT_CONFIRMED === "true";
 const logoutConfirmed = process.env.AUTH_LOGOUT_ENDPOINT_CONFIRMED === "true";
 const email = process.env.AUTH_EXISTING_EMAIL;
 const password = process.env.AUTH_EXISTING_PASSWORD;
+const lockoutEmail = process.env.AUTH_LOCKOUT_EMAIL;
+const prelockedEmail = process.env.AUTH_PRELOCKED_EMAIL;
+const prelockedPassword = process.env.AUTH_PRELOCKED_PASSWORD;
 
 async function expectError(response: { status(): number; json(): Promise<any> }, status: number, code?: string) {
   expect(response.status()).toBe(status);
@@ -69,10 +72,10 @@ test.describe("Authentication API – Login and Logout (Confluence AUTH-API-TC-0
   });
 
   test("AUTH-API-TC-024 – Account locks after five consecutive failures", async ({ request }) => {
-    test.skip(!process.env.AUTH_LOCKED_EMAIL, "Set AUTH_LOCKED_EMAIL to a dedicated resettable SIT account.");
+    test.skip(!lockoutEmail, "Set AUTH_LOCKOUT_EMAIL to a dedicated resettable SIT account.");
     test.skip(!loginConfirmed, "Login endpoint requires confirmation.");
     const api = new AuthenticationApi(request);
-    const lockedEmail = process.env.AUTH_LOCKED_EMAIL!;
+    const lockedEmail = lockoutEmail!;
     const responses = [];
     for (let attempt = 0; attempt < 5; attempt++) responses.push(await api.login({ email: lockedEmail, password: "WrongPassword1!" }));
     expect(responses.every((response) => response.status() === 401)).toBe(true);
@@ -83,7 +86,7 @@ test.describe("Authentication API – Login and Logout (Confluence AUTH-API-TC-0
     test.skip(!process.env.AUTH_LOCKED_EMAIL || !process.env.AUTH_LOCKED_PASSWORD, "Set credentials for an account already locked in SIT.");
     test.skip(!loginConfirmed, "Login endpoint requires confirmation.");
     const api = new AuthenticationApi(request);
-    await expectError(await api.login({ email: process.env.AUTH_LOCKED_EMAIL!, password: process.env.AUTH_LOCKED_PASSWORD! }), 401, "AUTHENTICATION_FAILED");
+    await expectError(await api.login({ email: prelockedEmail!, password: prelockedPassword! }), 401, "AUTHENTICATION_FAILED");
   });
 
   test("AUTH-API-TC-026 – Logout current session", async ({ request }) => {
