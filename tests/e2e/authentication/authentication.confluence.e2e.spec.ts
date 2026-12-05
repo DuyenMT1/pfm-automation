@@ -68,7 +68,7 @@ test.describe("Authentication E2E – Confluence E2E Testcase Suite", () => {
     test.skip(!loginConfirmed || !logoutConfirmed, "Login/Logout endpoints require confirmation.");
     const api = new AuthenticationApi(request);
     const auth = new AuthenticationPage(page);
-    const login = await api.login({ email: process.env.AUTH_RESET_E2E_EMAIL!, password: process.env.AUTH_RESET_E2E_PASSWORD! });
+    const login = await api.login({ email: process.env.AUTH_SESSION_RESET_EMAIL!, password: process.env.AUTH_SESSION_RESET_PASSWORD! });
     expect(login.status()).toBe(200);
     const token = (await login.json()).accessToken as string;
     await auth.login(email!, password!);
@@ -136,7 +136,7 @@ test.describe("Authentication E2E – Confluence E2E Testcase Suite", () => {
   });
 
   test("AUTH-E2E-TC-010 – Reset Password invalidates all active sessions", async ({ request }) => {
-    test.skip(!process.env.AUTH_RESET_E2E_EMAIL || !process.env.AUTH_RESET_E2E_PASSWORD || !resetToken || !protectedPath, "Requires dedicated reset E2E credentials, token and protected endpoint.");
+    test.skip(!process.env.AUTH_SESSION_RESET_EMAIL || !process.env.AUTH_SESSION_RESET_PASSWORD || !process.env.AUTH_SESSION_RESET_TOKEN || !protectedPath, "Requires dedicated session-invalidation SIT credentials, token and protected endpoint.");
     test.skip(!loginConfirmed, "Login endpoint is marked proposed in API Contract v16.");
     const api = new AuthenticationApi(request);
     const first = await api.login({ email: email!, password: password! });
@@ -145,7 +145,7 @@ test.describe("Authentication E2E – Confluence E2E Testcase Suite", () => {
     expect(second.status()).toBe(200);
     const tokenA = (await first.json()).accessToken as string;
     const tokenB = (await second.json()).accessToken as string;
-    const reset = await api.resetPassword({ token: resetToken!, newPassword: NEW_PASSWORD, confirmPassword: NEW_PASSWORD });
+    const reset = await api.resetPassword({ token: process.env.AUTH_SESSION_RESET_TOKEN!, newPassword: NEW_PASSWORD, confirmPassword: NEW_PASSWORD });
     expect(reset.status()).toBe(200);
     const base = (process.env.API_BASE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
     for (const token of [tokenA, tokenB]) {
