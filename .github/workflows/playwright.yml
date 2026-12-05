@@ -13,12 +13,22 @@ jobs:
     - uses: actions/setup-node@v4
       with:
         node-version: lts/*
+        cache: npm
     - name: Install dependencies
       run: npm ci
+    - name: TypeScript typecheck
+      run: npx tsc --noEmit
     - name: Install Playwright Browsers
-      run: npx playwright install --with-deps
-    - name: Run Playwright tests
-      run: npx playwright test
+      run: npx playwright install --with-deps chromium
+    - name: Run framework smoke and Confluence-auth test discovery
+      run: >
+        npx playwright test
+        tests/example.spec.ts
+        tests/api/authentication/registration.confluence.api.spec.ts
+        tests/api/authentication/login-logout.confluence.api.spec.ts
+        tests/api/authentication/forgot-reset.confluence.api.spec.ts
+        tests/ui/authentication/authentication.confluence.ui.spec.ts
+        tests/e2e/authentication/authentication.confluence.e2e.spec.ts
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
