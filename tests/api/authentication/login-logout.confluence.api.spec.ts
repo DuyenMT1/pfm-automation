@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
 import { AuthenticationApi } from "../../../api-clients/authentication/authentication.api.js";
-import { environment } from "../../../config/env.js";
 
 const loginConfirmed = process.env.AUTH_LOGIN_ENDPOINT_CONFIRMED === "true";
 const logoutConfirmed = process.env.AUTH_LOGOUT_ENDPOINT_CONFIRMED === "true";
@@ -125,8 +124,7 @@ test.describe("Authentication API – Login and Logout (Confluence AUTH-API-TC-0
     const login = await api.login({ email: email!, password: password! });
     const token = (await login.json()).accessToken as string;
     expect((await api.logout(token)).status()).toBe(204);
-    const protectedUrl = `${environment.apiBaseUrl.replace(/\/+$/, "")}${process.env.AUTH_PROTECTED_ENDPOINT}`;
-    const response = await request.get(protectedUrl, { headers: { Authorization: `Bearer ${token}` } });
+    const response = await api.getProtected(token);
     expect(response.status()).toBe(401);
   });
 });

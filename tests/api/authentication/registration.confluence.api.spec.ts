@@ -58,6 +58,18 @@ test.describe("Authentication API – Registration (Confluence AUTH-API-TC-001..
     await expectApiError(await api.register(makePayload({ fullName: "A".repeat(256) })), 400, "VALIDATION_FAILED");
   });
 
+  test("AUTH-API-TC-041 – Full Name of exactly 255 characters is accepted", async ({ request }) => {
+    // AUTH-OPEN-001: URD/API allow 255 characters but users.full_name is VARCHAR(150).
+    // A 5xx here (or a truncated name) means the DB column cannot hold the documented maximum.
+    const api = new AuthenticationApi(request);
+    const fullName = "A".repeat(255);
+    const response = await api.register(makePayload({ fullName }));
+    expect(response.status(), await response.text()).toBe(201);
+    const body = await response.json();
+    expect(body.userId).toBeTruthy();
+    if (body.fullName !== undefined) expect(body.fullName).toBe(fullName);
+  });
+
   test("AUTH-API-TC-013 – Duplicate Email", async ({ request }) => {
     test.skip(!process.env.AUTH_EXISTING_EMAIL, "Set AUTH_EXISTING_EMAIL to a pre-created synthetic SIT user.");
     const api = new AuthenticationApi(request);

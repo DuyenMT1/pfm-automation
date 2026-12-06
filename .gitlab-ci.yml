@@ -1,0 +1,44 @@
+# GitLab equivalent of .github/workflows/playwright.yml.
+# The Confluence auth suites stay skipped here unless RUN_AUTH_API / RUN_AUTH_UI / RUN_AUTH_E2E
+# are set as CI/CD variables (Settings > CI/CD > Variables), together with BASE_URL and API_BASE_URL.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_BRANCH == "main"
+
+stages:
+  - test
+
+playwright:
+  stage: test
+  # Browsers and system dependencies are preinstalled; keep the tag in step with @playwright/test.
+  image: mcr.microsoft.com/playwright:v1.65.1-noble
+  timeout: 60 minutes
+  variables:
+    CI: "true"
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  script:
+    - npm ci
+    - npx tsc --noEmit
+    - >
+      npx playwright test
+      tests/example.spec.ts
+      tests/api/authentication/registration.confluence.api.spec.ts
+      tests/api/authentication/login-logout.confluence.api.spec.ts
+      tests/api/authentication/forgot-reset.confluence.api.spec.ts
+      tests/ui/authentication/authentication.confluence.ui.spec.ts
+      tests/e2e/authentication/authentication.confluence.e2e.spec.ts
+  artifacts:
+    when: always
+    name: playwright-report
+    paths:
+      - playwright-report/
+    expire_in: 30 days

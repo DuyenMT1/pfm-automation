@@ -2,13 +2,19 @@ import type { APIRequestContext, APIResponse } from "@playwright/test";
 import { environment } from "../../config/env.js";
 
 function getAuthApiBaseUrl(): string {
-  const configuredBaseUrl = environment.apiBaseUrl.replace(/\/+$/, "");
-
-  // The API specification may provide either the host URL or a URL ending in /api.
-  return configuredBaseUrl.endsWith("/api")
-    ? `${configuredBaseUrl}/v1`
-    : `${configuredBaseUrl}/api/v1`;
+  // API_BASE_URL is the backend root; routes live under /api/v1 (same rule as AuthApiClient).
+  // Behind the SIT proxy the root itself is "<host>/api", giving "<host>/api/api/v1".
+  return `${environment.apiBaseUrl.replace(/\/+$/, "")}/api/v1`;
 }
+
+/**
+ * ngrok's free tier answers GETs that carry a browser User-Agent (e.g. the Pixel 7 project)
+ * with an HTML warning page and status 200, so the request never reaches the backend.
+ */
+const DEFAULT_HEADERS = {
+  Accept: "application/json",
+  "ngrok-skip-browser-warning": "true",
+};
 
 export class AuthenticationApi {
   readonly baseUrl = getAuthApiBaseUrl();
@@ -23,7 +29,7 @@ export class AuthenticationApi {
   }): Promise<APIResponse> {
     return this.request.post(`${this.baseUrl}/auth/registrations`, {
       data: payload,
-      headers: { Accept: "application/json" },
+      headers: DEFAULT_HEADERS,
     });
   }
 
@@ -33,7 +39,7 @@ export class AuthenticationApi {
   }): Promise<APIResponse> {
     return this.request.post(`${this.baseUrl}/auth/sessions`, {
       data: payload,
-      headers: { Accept: "application/json" },
+      headers: DEFAULT_HEADERS,
     });
   }
 
@@ -42,7 +48,7 @@ export class AuthenticationApi {
       `${this.baseUrl}/auth/password-reset-requests`,
       {
         data: { email },
-        headers: { Accept: "application/json" },
+        headers: DEFAULT_HEADERS,
       },
     );
   }
@@ -54,7 +60,20 @@ export class AuthenticationApi {
   }): Promise<APIResponse> {
     return this.request.post(`${this.baseUrl}/auth/password-resets`, {
       data: payload,
-      headers: { Accept: "application/json" },
+      headers: DEFAULT_HEADERS,
+    });
+  }
+
+  /**
+   * GET a resource that requires authentication. `path` is relative to /api/v1;
+   * defaults to AUTH_PROTECTED_ENDPOINT, else /accounts.
+   */
+  getProtected(
+    accessToken: string,
+    path = process.env.AUTH_PROTECTED_ENDPOINT || "/accounts",
+  ): Promise<APIResponse> {
+    return this.request.get(`${this.baseUrl}${path}`, {
+      headers: { ...DEFAULT_HEADERS, Authorization: `Bearer ${accessToken}` },
     });
   }
 
@@ -63,7 +82,7 @@ export class AuthenticationApi {
       `${this.baseUrl}/auth/sessions/current`,
       {
         headers: {
-          Accept: "application/json",
+          ...DEFAULT_HEADERS,
           Authorization: `Bearer ${accessToken}`,
         },
       },
