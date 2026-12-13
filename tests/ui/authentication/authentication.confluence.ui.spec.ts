@@ -44,10 +44,14 @@ async function registerUser(
   await auth.openRegistration();
   await auth.fillRegistration(user);
   const registration = page.waitForResponse(
-    (r) => r.request().method() === "POST" && /\/auth\/registrations/.test(r.url()),
+    (r) =>
+      r.request().method() === "POST" && /\/auth\/registrations/.test(r.url()),
   );
   await auth.submitRegistration();
-  expect((await registration).status(), "precondition: register synthetic user").toBe(201);
+  expect(
+    (await registration).status(),
+    "precondition: register synthetic user",
+  ).toBe(201);
   return user;
 }
 
@@ -56,10 +60,16 @@ function resetLink(configured: string | undefined): string {
   return configured ?? `${RESET_PATH}?token=ui-${randomUUID()}`;
 }
 
-async function failLogin(auth: AuthenticationPage, email: string, times: number) {
+async function failLogin(
+  auth: AuthenticationPage,
+  email: string,
+  times: number,
+) {
   for (let i = 0; i < times; i++) {
     await auth.login(email, "WrongPassword1!");
-    await auth.expectToast(/thông tin đăng nhập chưa chính xác|tài khoản đã bị tạm khóa/i);
+    await auth.expectToast(
+      /thông tin đăng nhập chưa chính xác|tài khoản đã bị tạm khóa/i,
+    );
   }
 }
 
@@ -282,14 +292,14 @@ test.describe("Authentication UI – Confluence UI Testcase Suite (Mobile Web)",
   test("AUTH-UI-TC-018 – Login with unknown Email", async ({ page }) => {
     const auth = new AuthenticationPage(page);
     await auth.login(`unknown.${randomUUID()}@example.com`, "Password1!");
-    await auth.expectToast("Thông tin đăng nhập chưa chính xác");
+    await auth.expectToast("Thông tin đăng nhập chưa chính xác.");
   });
 
   test("AUTH-UI-TC-019 – Login with incorrect Password", async ({ page }) => {
     const user = await registerUser(page);
     const auth = new AuthenticationPage(page);
     await auth.login(user.email, "WrongPassword1!");
-    await auth.expectToast("Thông tin đăng nhập chưa chính xác");
+    await auth.expectToast("Thông tin đăng nhập chưa chính xác.");
   });
 
   test("AUTH-UI-TC-020 – Email is trimmed and case-insensitive", async ({
@@ -447,12 +457,8 @@ test.describe("Authentication UI – Confluence UI Testcase Suite (Mobile Web)",
     const auth = new AuthenticationPage(page);
     await auth.login(user.email, user.password);
     await auth.openProfile();
-    await expect(
-      page.getByText(user.email, { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByText(user.fullName, { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText(user.email, { exact: true })).toBeVisible();
+    await expect(page.getByText(user.fullName, { exact: true })).toBeVisible();
     await expect(
       page.getByRole("button", { name: /đăng xuất/i }),
     ).toBeVisible();
@@ -472,6 +478,9 @@ test.describe("Authentication UI – Confluence UI Testcase Suite (Mobile Web)",
     await auth.openLogoutDialog();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(
+      page.getByRole("dialog").getByText("Bạn có chắc chắn muốn đăng xuất?"),
+    ).toBeVisible();
+    await expect(
       page.getByRole("dialog").getByRole("button", { name: /hủy/i }),
     ).toBeVisible();
     await expect(
@@ -487,9 +496,7 @@ test.describe("Authentication UI – Confluence UI Testcase Suite (Mobile Web)",
     await auth.openLogoutDialog();
     await auth.cancelLogout();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(
-      page.getByText(user.email, { exact: true }),
-    ).toBeVisible();
+    await expect(page.getByText(user.email, { exact: true })).toBeVisible();
   });
 
   test("AUTH-UI-TC-036 – Confirm Logout revokes current session", async ({
@@ -502,5 +509,183 @@ test.describe("Authentication UI – Confluence UI Testcase Suite (Mobile Web)",
     await auth.openLogoutDialog();
     await auth.confirmLogout();
     await expect(page).toHaveURL(/dang-nhap|login/i);
+    // The protected area must not be reachable with the revoked session.
+    await page.goto("/");
+    await auth.expectLoginScreen();
+  });
+
+  // ---- Added in Confluence v0.2 (gap analysis against URD-PFM-001 v14) ----
+
+  test("AUTH-UI-TC-037 – Registration title and subtitle", async ({ page }) => {
+    const auth = new AuthenticationPage(page);
+    await auth.openRegistration();
+    await expect(
+      page.getByRole("heading", { level: 1, name: /^tạo tài khoản$/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Bắt đầu hành trình quản lý tài chính cá nhân của bạn."),
+    ).toBeVisible();
+  });
+
+  test("AUTH-UI-TC-038 – Full Name of exactly 255 characters is accepted", async ({
+    page,
+  }) => {
+    // AUTH-OPEN-001: URD allows 255 characters; users.full_name is VARCHAR(150).
+    await registerUser(page, { fullName: "A".repeat(255) });
+    await new AuthenticationPage(page).expectLoginScreen();
+  });
+
+  test("AUTH-UI-TC-039 – Email of exactly 254 characters is accepted", async ({
+    page,
+  }) => {
+    // 254 = 242-char local part + "@example.com" (12 chars).
+    const local = `${randomUUID().replaceAll("-", "")}${"a".repeat(210)}`;
+    expect(`${local}@example.com`).toHaveLength(254);
+    await registerUser(page, { email: `${local}@example.com` });
+    await new AuthenticationPage(page).expectLoginScreen();
+  });
+
+  for (const [label, password] of [
+    ["8", "Aa1!aaaa"],
+    ["64", `Aa1!${"a".repeat(60)}`],
+  ] as const) {
+    test(`AUTH-UI-TC-040 – Password of exactly ${label} characters is accepted`, async ({
+      page,
+    }) => {
+      await registerUser(page, { password, confirmPassword: password });
+      await new AuthenticationPage(page).expectLoginScreen();
+    });
+  }
+
+  for (const [rule, password] of [
+    ["lowercase", "PASSWORD1!"],
+    ["digit", "Password!!"],
+    ["special character", "Password12"],
+  ] as const) {
+    test(`AUTH-UI-TC-041 – Password missing ${rule} is rejected`, async ({
+      page,
+    }) => {
+      const auth = new AuthenticationPage(page);
+      await auth.openRegistration();
+      await auth.fillRegistration(
+        registrationData({ password, confirmPassword: password }),
+      );
+      await auth.submitRegistration();
+      await expect(
+        page.getByText(
+          "Mật khẩu cần có chữ hoa, chữ thường, chữ số và ký tự đặc biệt.",
+        ),
+      ).toBeVisible();
+    });
+  }
+
+  test("AUTH-UI-TC-042 – Duplicate Email is matched after trim and case-folding", async ({
+    page,
+  }) => {
+    const existing = await registerUser(page);
+    const auth = new AuthenticationPage(page);
+    await auth.openRegistration();
+    await auth.fillRegistration(
+      registrationData({ email: `  ${existing.email.toUpperCase()}  ` }),
+    );
+    await auth.submitRegistration();
+    await auth.expectToast("Email này đã được đăng ký");
+  });
+
+  test("AUTH-UI-TC-043 – Login links open Registration and Forgot Password", async ({
+    page,
+  }) => {
+    const auth = new AuthenticationPage(page);
+    await auth.openRegistration();
+    await expect(
+      page.getByRole("heading", { level: 1, name: /^tạo tài khoản$/i }),
+    ).toBeVisible();
+    await auth.openForgotPassword();
+    await expect(
+      page.getByRole("heading", { level: 1, name: /^quên mật khẩu$/i }),
+    ).toBeVisible();
+  });
+
+  test("AUTH-UI-TC-044 – Login requires Password when Email is valid", async ({
+    page,
+  }) => {
+    const auth = new AuthenticationPage(page);
+    await auth.openLogin();
+    let loginCalled = false;
+    page.on("request", (r) => {
+      if (r.method() === "POST" && /\/auth\/sessions/.test(r.url()))
+        loginCalled = true;
+    });
+    await auth.field(/email/i).fill(`ui.${randomUUID()}@example.com`);
+    await auth.submitLogin();
+    await expect(page.getByText("Vui lòng nhập Password")).toBeVisible();
+    expect(loginCalled, "no Login request for an invalid form").toBe(false);
+  });
+
+  test("AUTH-UI-TC-045 – Reset Password title and description", async ({
+    page,
+  }) => {
+    const auth = new AuthenticationPage(page);
+    await auth.openResetPassword(resetLink(RESET_URL_OPEN));
+    await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: /^(reset password|đặt lại mật khẩu)$/i,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Tạo mật khẩu mới cho tài khoản của bạn."),
+    ).toBeVisible();
+  });
+
+  test("AUTH-UI-TC-046 – Reset Password fields are required", async ({
+    page,
+  }) => {
+    const auth = new AuthenticationPage(page);
+    await auth.openResetPassword(resetLink(RESET_URL_POLICY));
+    await auth.submitResetPassword();
+    await expect(page.getByText("Vui lòng nhập Password")).toBeVisible();
+    await expect(page.getByText("Vui lòng xác nhận Password")).toBeVisible();
+  });
+
+  test("AUTH-UI-TC-047 – Bottom Navigation shows four items", async ({
+    page,
+  }) => {
+    const user = await registerUser(page);
+    const auth = new AuthenticationPage(page);
+    await auth.login(user.email, user.password);
+    await auth.expectDashboard();
+    for (const item of ["Tổng quan", "Giao dịch", "Ngân sách", "Khác"]) {
+      await expect(
+        page
+          .getByRole("link", { name: new RegExp(`^${item}$`, "i") })
+          .filter({ visible: true }),
+      ).toBeVisible();
+    }
+  });
+
+  test("AUTH-UI-TC-048 – Protected screen redirects to Login without a session", async ({
+    page,
+  }) => {
+    const auth = new AuthenticationPage(page);
+    await auth.openLogin();
+    await page.goto("/");
+    await auth.expectLoginScreen();
+  });
+
+  test("AUTH-UI-TC-049 – Browser Back after Logout does not restore the session", async ({
+    page,
+  }) => {
+    const user = await registerUser(page);
+    const auth = new AuthenticationPage(page);
+    await auth.login(user.email, user.password);
+    await auth.expectDashboard();
+    await auth.openProfile();
+    await auth.openLogoutDialog();
+    await auth.confirmLogout();
+    await auth.expectLoginScreen();
+    await page.goBack();
+    await page.reload();
+    await auth.expectLoginScreen();
   });
 });

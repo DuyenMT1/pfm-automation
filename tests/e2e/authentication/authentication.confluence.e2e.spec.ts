@@ -196,4 +196,67 @@ test.describe("Authentication E2E – Confluence E2E Testcase Suite", () => {
     expect(responseA.status(), `logged-out session A\n${await responseA.text()}`).toBe(401);
     expect(responseB.status(), `other session B\n${await responseB.text()}`).toBe(200);
   });
+
+  // ---- Added in Confluence v0.2 (gap analysis against URD-PFM-001 v14 / API Contract v16) ----
+
+  test("AUTH-E2E-TC-012 – Email normalization is consistent across Registration, Login and API", async ({ page, request }) => {
+    const auth = new AuthenticationPage(page);
+    const data = registrationData();
+    const typedEmail = `  ${data.email.toUpperCase()}  `;
+    await auth.openRegistration();
+    await auth.fillRegistration({ ...data, email: typedEmail });
+    await auth.submitRegistration();
+    await auth.expectLoginScreen();
+    await auth.fillLogin(data.email, data.password);
+    await auth.submitLogin();
+    await auth.expectDashboard();
+    const duplicate = await new AuthenticationApi(request).register(data);
+    expect(duplicate.status()).toBe(409);
+    expect((await duplicate.json()).errorCode).toBe("EMAIL_ALREADY_REGISTERED");
+  });
+
+  test("AUTH-E2E-TC-013 – Successful Login resets the failed-attempt counter", async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const user = await registerUser(request);
+    const auth = new AuthenticationPage(page);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      await auth.login(user.email, "WrongPassword1!");
+      await auth.expectToast("Thông tin đăng nhập chưa chính xác.");
+    }
+    await uiLogin(page, user);
+    await page.context().clearCookies();
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    // One more failure after a success must not lock the account.
+    await auth.login(user.email, "WrongPassword1!");
+    await auth.expectToast("Thông tin đăng nhập chưa chính xác.");
+    await uiLogin(page, user);
+  });
+
+  test("AUTH-E2E-TC-014 – Account lock is isolated per account", async ({ page, request }) => {
+    test.setTimeout(120_000);
+    const locked = await registerUser(request);
+    const other = await registerUser(request);
+    const auth = new AuthenticationPage(page);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await auth.login(locked.email, "WrongPassword1!");
+      await auth.expectToast(/thông tin đăng nhập chưa chính xác|tài khoản đã bị tạm khóa/i);
+    }
+    await auth.login(locked.email, locked.password);
+    await auth.expectToast(LOCK_MESSAGE);
+    await uiLogin(page, other);
+  });
+
+  test("AUTH-E2E-TC-015 – Session survives reload and is gone after Logout", async ({ page, request }) => {
+    const user = await registerUser(request);
+    const auth = new AuthenticationPage(page);
+    await uiLogin(page, user);
+    await page.reload();
+    await auth.expectDashboard();
+    await auth.openProfile();
+    await auth.openLogoutDialog();
+    await auth.confirmLogout();
+    await auth.expectLoginScreen();
+    await page.goto("/");
+    await auth.expectLoginScreen();
+  });
 });

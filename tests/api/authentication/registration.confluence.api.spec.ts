@@ -51,9 +51,9 @@ test.describe("Authentication API – Registration (Confluence AUTH-API-TC-001..
     });
   }
 
-  test.fixme("AUTH-API-TC-008 – Full Name exceeds 255 characters", async ({ request }) => {
-    // URD/API require max 255, while users.full_name is VARCHAR(150).
-    // Keep blocked until AUTH-OPEN-001 is resolved by BA/Dev and DB behavior is confirmed.
+  test("AUTH-API-TC-008 – Full Name exceeds 255 characters", async ({ request }) => {
+    // AUTH-OPEN-001: the API rejects 256 characters at request validation (verified on SIT 2026-12-07),
+    // so this case runs. The VARCHAR(150) storage risk is covered by AUTH-API-TC-041 (exactly 255).
     const api = new AuthenticationApi(request);
     await expectApiError(await api.register(makePayload({ fullName: "A".repeat(256) })), 400, "VALIDATION_FAILED");
   });
@@ -71,9 +71,10 @@ test.describe("Authentication API – Registration (Confluence AUTH-API-TC-001..
   });
 
   test("AUTH-API-TC-013 – Duplicate Email", async ({ request }) => {
-    test.skip(!process.env.AUTH_EXISTING_EMAIL, "Set AUTH_EXISTING_EMAIL to a pre-created synthetic SIT user.");
     const api = new AuthenticationApi(request);
-    await expectApiError(await api.register(makePayload({ email: process.env.AUTH_EXISTING_EMAIL! })), 409, "EMAIL_ALREADY_REGISTERED");
+    const existing = makePayload();
+    expect((await api.register(existing)).status(), "precondition: register the existing user").toBe(201);
+    await expectApiError(await api.register(makePayload({ email: existing.email })), 409, "EMAIL_ALREADY_REGISTERED");
   });
 
   test("AUTH-API-TC-014 – Email is trimmed on registration", async ({ request }) => {
@@ -96,5 +97,49 @@ test.describe("Authentication API – Registration (Confluence AUTH-API-TC-001..
       headers: { "Content-Type": "application/json", Accept: "application/json" },
     });
     await expectApiError(response, 400, "REQUEST_BODY_INVALID");
+  });
+
+  // ---- Added in Confluence v0.2 (gap analysis against URD-PFM-001 v14 / API Contract v16) ----
+
+  for (const [label, fullName] of [["empty", ""], ["whitespace-only", "   "]] as const) {
+    test(`AUTH-API-TC-042 – ${label} fullName is rejected`, async ({ request }) => {
+      const api = new AuthenticationApi(request);
+      await expectApiError(await api.register(makePayload({ fullName })), 400, "VALIDATION_FAILED");
+    });
+  }
+
+  test("AUTH-API-TC-043 – Email of exactly 254 characters is accepted", async ({ request }) => {
+    const api = new AuthenticationApi(request);
+    const email = `${randomUUID().replaceAll("-", "")}${"a".repeat(210)}@example.com`;
+    expect(email).toHaveLength(254);
+    const response = await api.register(makePayload({ email }));
+    expect(response.status(), await response.text()).toBe(201);
+  });
+
+  for (const [label, password] of [["8", "Aa1!aaaa"], ["64", `Aa1!${"a".repeat(60)}`]] as const) {
+    test(`AUTH-API-TC-044 – Password of exactly ${label} characters is accepted`, async ({ request }) => {
+      const api = new AuthenticationApi(request);
+      const response = await api.register(makePayload({ password, confirmPassword: password }));
+      expect(response.status(), await response.text()).toBe(201);
+    });
+  }
+
+  for (const [rule, password] of [["lowercase", "PASSWORD1!"], ["digit", "Password!!"], ["special character", "Password12"]] as const) {
+    test(`AUTH-API-TC-045 – Password missing ${rule} is rejected`, async ({ request }) => {
+      const api = new AuthenticationApi(request);
+      await expectApiError(await api.register(makePayload({ password, confirmPassword: password })), 400, "VALIDATION_FAILED");
+    });
+  }
+
+  test("AUTH-API-TC-046 – VALIDATION_FAILED uses the problem-details shape with fieldErrors", async ({ request }) => {
+    const api = new AuthenticationApi(request);
+    const response = await api.register(makePayload({ fullName: "", password: "weak", confirmPassword: "weak" }));
+    expect(response.status()).toBe(400);
+    const body = await response.json();
+    expect(body).toMatchObject({ status: 400, errorCode: "VALIDATION_FAILED" });
+    expect(typeof body.title).toBe("string");
+    expect(typeof body.detail).toBe("string");
+    expect(Array.isArray(body.fieldErrors), "fieldErrors array").toBe(true);
+    expect(body.fieldErrors.length).toBeGreaterThan(0);
   });
 });

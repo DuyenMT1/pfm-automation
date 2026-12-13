@@ -126,8 +126,13 @@ export class AuthenticationPage {
     await expect(this.page.getByRole("heading", { level: 1, name: /^đăng nhập$/i })).toBeVisible();
   }
 
-  /** Successful login lands on the dashboard: route "/" with the "Tổng quan" heading. */
+  /**
+   * Successful login lands on the dashboard: route "/". Older builds show an h1 "Tổng quan";
+   * the SIT build of 09/12 has no h1 and starts with the "Thu chi tháng" section, so accept either.
+   */
   async expectDashboard(): Promise<void> {
-    await expect(this.page.getByRole("heading", { level: 1, name: /^(tổng quan|dashboard)$/i })).toBeVisible();
+    const titled = this.page.getByRole("heading", { level: 1, name: /^(tổng quan|dashboard)$/i });
+    const sections = this.page.getByRole("heading", { level: 2, name: /thu chi tháng|monthly (income|cash)/i });
+    await expect(titled.or(sections).first()).toBeVisible();
   }
 }

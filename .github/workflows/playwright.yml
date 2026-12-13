@@ -29,6 +29,9 @@ jobs:
         tests/api/authentication/forgot-reset.confluence.api.spec.ts
         tests/ui/authentication/authentication.confluence.ui.spec.ts
         tests/e2e/authentication/authentication.confluence.e2e.spec.ts
+        tests/api/account
+        tests/ui/account
+        tests/e2e/account
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:

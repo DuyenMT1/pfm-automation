@@ -1,5 +1,5 @@
 # GitLab equivalent of .github/workflows/playwright.yml.
-# The Confluence auth suites stay skipped here unless RUN_AUTH_API / RUN_AUTH_UI / RUN_AUTH_E2E
+# The Confluence auth/account suites stay skipped here unless RUN_AUTH_* / RUN_ACCOUNT_* (API, UI, E2E)
 # are set as CI/CD variables (Settings > CI/CD > Variables), together with BASE_URL and API_BASE_URL.
 
 workflow:
@@ -36,6 +36,9 @@ playwright:
       tests/api/authentication/forgot-reset.confluence.api.spec.ts
       tests/ui/authentication/authentication.confluence.ui.spec.ts
       tests/e2e/authentication/authentication.confluence.e2e.spec.ts
+      tests/api/account
+      tests/ui/account
+      tests/e2e/account
   artifacts:
     when: always
     name: playwright-report
